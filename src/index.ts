@@ -1,4 +1,21 @@
 export { analyzeRepo, detectionFilePaths } from './analyze-repo';
+export type {
+  BunPin,
+  BunPinSource,
+  BunRuntimeSource,
+  ResolvedBunRuntime
+} from './bun-pin';
+export {
+  BUN_VERSION_AUTO,
+  BUN_VERSION_LATEST,
+  bunPinFilePaths,
+  bunRuntimeWarnings,
+  findBunPin,
+  isBunVersionSetting,
+  isExactBunVersion,
+  namedBunVersion,
+  resolveBunRuntime
+} from './bun-pin';
 export { MONOREPO_CACHE_DIRS, resolveCacheDirs } from './cache-dirs';
 export type {
   AdapterDetection,
@@ -69,8 +86,7 @@ export {
   PROJECT_KINDS,
   suggestProjectKind
 } from './presets';
-export type { BunVersion } from './runtime-versions';
-export { BUN_VERSIONS, DEFAULT_BUN_VERSION } from './runtime-versions';
+export { DEFAULT_BUN_VERSION } from './runtime-versions';
 export { SECURITY_WATCH_PACKAGES } from './security-packages';
 export type {
   DeployHookId,

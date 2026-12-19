@@ -1,3 +1,4 @@
+import type { BunPin } from './bun-pin';
 import type { PnpmLockfileMismatch } from './detect-runtime';
 import type { NodePin } from './node-pin';
 
@@ -67,6 +68,8 @@ export type DetectedApp = {
   orm: OrmPresetId;
   /** The repo's Node version pin for this app (nearest dir first). */
   nodePin: NodePin | null;
+  /** The repo's Bun version pin for this app. */
+  bunPin: BunPin | null;
   /** From the framework's adapter (`detectAdapter`); null means use the preset. */
   kind?: ProjectKind | null;
   /** Static build output from the adapter, overriding the preset's. */
@@ -88,6 +91,7 @@ export type RepoDetectionResult = {
   rootFramework: string | null;
   rootRuntime: 'bun' | 'node' | null;
   rootNodePin: NodePin | null;
+  rootBunPin: BunPin | null;
   packageManager: 'bun' | 'npm' | 'yarn' | 'pnpm' | null;
   /** `packageManager` pins a pnpm too old for the lockfile (install fails). */
   pnpmLockfileMismatch?: PnpmLockfileMismatch | null;

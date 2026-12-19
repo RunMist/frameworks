@@ -47,7 +47,8 @@ export const NODE_PIN_FILES = [
   'package.json'
 ] as const;
 
-const joinPath = (dir: string, file: string) =>
+/** A file's repo-relative path in `dir` ('.' is the root). */
+export const joinPath = (dir: string, file: string) =>
   dir === '.' || dir === '' ? file : `${dir}/${file}`;
 
 /** appPath and each parent up to the repo root, nearest first. */
@@ -62,24 +63,28 @@ export const pinSearchDirs = (appPath: string): string[] => {
   return dirs;
 };
 
-const firstLine = (content: string) =>
+/** First non-comment line of a version file. */
+export const firstLine = (content: string) =>
   content
     .split('\n')
     .map(l => l.replace(/#.*$/, '').trim())
     .find(Boolean) ?? null;
 
-const fromToolVersions = (content: string) => {
+/** The version of the first of `tools` listed in a .tool-versions file. */
+export const fromToolVersions = (content: string, tools: string[]) => {
   for (const raw of content.split('\n')) {
     const [tool, version] = raw.replace(/#.*$/, '').trim().split(/\s+/);
-    if ((tool === 'nodejs' || tool === 'node') && version) return version;
+    if (tool && tools.includes(tool) && version) return version;
   }
   return null;
 };
 
-// Minimal TOML read: the first quoted value of `node`/`nodejs` under
-// [tools]. Covers `node = "22"`, `node = ["22", "20"]` and
-// `node = { version = "22" }`.
-const fromMiseToml = (content: string) => {
+/**
+ * Minimal TOML read: the first quoted value of one of `tools` under
+ * [tools]. Covers `node = "22"`, `node = ["22", "20"]` and
+ * `node = { version = "22" }`.
+ */
+export const fromMiseToml = (content: string, tools: string[]) => {
   let inTools = false;
   for (const raw of content.split('\n')) {
     const l = raw.replace(/#.*$/, '').trim();
@@ -89,12 +94,18 @@ const fromMiseToml = (content: string) => {
       continue;
     }
     if (!inTools) continue;
-    const entry = l.match(/^"?(node|nodejs)"?\s*=\s*(.+)$/);
-    const value = entry?.[2]?.match(/"([^"]+)"|'([^']+)'/);
+    const entry = l.match(/^"?([\w-]+)"?\s*=\s*(.+)$/);
+    if (!entry?.[1] || !tools.includes(entry[1])) continue;
+    const value = entry[2]?.match(/"([^"]+)"|'([^']+)'/);
     if (value) return value[1] ?? value[2] ?? null;
   }
   return null;
 };
+
+const NODE_TOOLS = ['nodejs', 'node'];
+const nodeToolVersions = (content: string) =>
+  fromToolVersions(content, NODE_TOOLS);
+const nodeMiseToml = (content: string) => fromMiseToml(content, NODE_TOOLS);
 
 const fromPackageJson = (content: string) => {
   try {
@@ -125,9 +136,9 @@ export const findNodePin = (
   const parsers: Array<[NodePinSource, (content: string) => string | null]> = [
     ['.nvmrc', firstLine],
     ['.node-version', firstLine],
-    ['.tool-versions', fromToolVersions],
-    ['mise.toml', fromMiseToml],
-    ['.mise.toml', fromMiseToml]
+    ['.tool-versions', nodeToolVersions],
+    ['mise.toml', nodeMiseToml],
+    ['.mise.toml', nodeMiseToml]
   ];
   const groups: NodePinSource[][] = [
     ['.nvmrc', '.node-version'],
@@ -269,6 +280,20 @@ const rangeIntervals = (range: string): Interval[] | null => {
   }
   return intervals;
 };
+
+/** Whether a semver range allows one exact version ("1.4.5"). */
+export const rangeAllowsVersion = (range: string, version: string) => {
+  const exact = version.match(/^(\d+)\.(\d+)\.(\d+)$/);
+  const intervals = rangeIntervals(range);
+  if (!exact || !intervals) return false;
+  const at =
+    Number(exact[1]) * MAJOR + Number(exact[2]) * MINOR + Number(exact[3]);
+  return intervals.some(i => i.lo <= at && at < i.hi);
+};
+
+/** Whether a semver range can be read at all. */
+export const isReadableRange = (range: string) =>
+  range.trim() !== '' && rangeIntervals(range) !== null;
 
 /** Whether a semver range allows at least one version of `major`. */
 export const rangeAllowsMajor = (range: string, major: number) => {

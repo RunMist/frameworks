@@ -65,6 +65,19 @@ resolveNodeRuntime({ setting: 'auto', pin, lines, today })
 // → { major: 12, version: '12.22.12', source: '.nvmrc', status: 'eol', ... }
 ```
 
+### Bun versions
+
+Bun has no LTS lines, so a project keeps the exact version it runs until its
+repo or its settings ask for another.
+
+```ts
+const pin = findBunPin(readFile, appPath) // packageManager > .bun-version > .tool-versions/mise.toml > engines.bun
+resolveBunRuntime({ setting: 'auto', pin, projectVersion: '1.4.5' })
+// → { version: '1.5.0', source: 'packageManager', ... }
+```
+
+A range (`engines.bun: ">=1.3.0"`) keeps the running version while it allows it.
+
 ## Testing
 
 ```bash

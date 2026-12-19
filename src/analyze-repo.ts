@@ -1,3 +1,4 @@
+import { bunPinFilePaths, findBunPin } from './bun-pin';
 import {
   detectAdapter,
   detectFramework,
@@ -52,9 +53,8 @@ const adapterFields = (
  *
  * @param filePaths - All file paths in the repo (from git tree API)
  * @param packageJsonContents - Map of file path to parsed package.json content string
- * @param pinFileContents - Map of file path to content for Node pin files
- *   (`.nvmrc`, `.node-version`, `.tool-versions`, `mise.toml`, `.mise.toml`;
- *   see `nodePinFilePaths`). Omit to skip pin detection.
+ * @param pinFileContents - Map of file path to content for Node and Bun
+ *   pin files (see `nodePinFilePaths` and `bunPinFilePaths`). Omit to skip pin detection.
  * @param pnpmLockfile - Root `pnpm-lock.yaml` contents (the first line is
  *   enough). Only needed when the root pins `packageManager` to pnpm; omit
  *   to skip the pin/lockfile check.
@@ -104,6 +104,7 @@ export function analyzeRepo(
       runtime: detectRuntime(framework, filePaths, path, parsed),
       orm: detectOrm(parsed),
       nodePin: nodePinFor(path),
+      bunPin: findBunPin(readFile, path),
       ...adapterFields(framework, parsed, nextConfigFor(path))
     };
   };
@@ -153,6 +154,7 @@ export function analyzeRepo(
       rootFramework,
       rootRuntime,
       rootNodePin: nodePinFor('.'),
+      rootBunPin: findBunPin(readFile, '.'),
       packageManager,
       pnpmLockfileMismatch
     };
@@ -173,6 +175,7 @@ export function analyzeRepo(
     rootFramework,
     rootRuntime,
     rootNodePin: nodePinFor('.'),
+    rootBunPin: findBunPin(readFile, '.'),
     packageManager,
     pnpmLockfileMismatch
   };
@@ -194,7 +197,12 @@ export function detectionFilePaths(filePaths: string[], appPath?: string) {
         (path === 'package.json' || path.endsWith('/package.json')) &&
         inSearchDirs(path)
     ),
-    pinFiles: nodePinFilePaths(filePaths).filter(inSearchDirs),
+    pinFiles: [
+      ...new Set([
+        ...nodePinFilePaths(filePaths),
+        ...bunPinFilePaths(filePaths)
+      ])
+    ].filter(inSearchDirs),
     configFiles: frameworkConfigFilePaths(filePaths)
   };
 }
